@@ -882,8 +882,8 @@ footer a:hover{ color:var(--cream); }
       <div class="faq reveal">
         <details><summary>¿Cómo reservamos nuestra fecha?<span class="chev"></span></summary><p>Con la firma del contrato y un anticipo. Desde ese momento su fecha queda separada para ustedes.</p></details>
         <details><summary>¿Qué formas de pago aceptan?<span class="chev"></span></summary><p>Transferencia bancaria o tarjeta de crédito con enlace Payphone. El pago con tarjeta tiene un recargo del 10% de comisión + IVA.</p></details>
-        <details><summary>¿Por qué dos fotógrafos?<span class="chev"></span></summary><p>Porque en una boda pasan muchas cosas a la vez. Uno sigue el momento principal y el otro, las reacciones y los detalles. Desde 5 horas de cobertura siempre vamos dos.</p></details>
-        <details><summary>¿Qué pasa si reducimos horas o quitamos un momento?<span class="chev"></span></summary><p>Bajan las horas, las fotos y el precio. Si solo quieren menos fotos, sus horas de cobertura no cambian. Si quieren muchas más, sumamos 1 hora por cada 150, para tener de dónde sacarlas. Con menos de 5 horas vamos con un fotógrafo, y el segundo pasa a ser opcional.</p></details>
+        <details><summary>¿Por qué dos fotógrafos?<span class="chev"></span></summary><p>Porque en una boda pasan muchas cosas a la vez. Uno sigue el momento principal y el otro, las reacciones y los detalles. Con 5 horas o más y desde 250 fotos siempre vamos dos.</p></details>
+        <details><summary>¿Qué pasa si reducimos horas o quitamos un momento?<span class="chev"></span></summary><p>Bajan las horas, las fotos y el precio. Si solo quieren menos fotos, sus horas de cobertura no cambian. Si quieren muchas más, sumamos 1 hora por cada 150, para tener de dónde sacarlas. Con menos de 5 horas o de 250 fotos, el segundo fotógrafo pasa a ser opcional, y con menos de 150 fotos vamos con uno solo.</p></details>
         <details><summary>¿Podemos elegir las fotos del photobook?<span class="chev"></span></summary><p>Claro. Ustedes eligen sus favoritas y nosotros diseñamos el álbum con ellas.</p></details>
         <details><summary>¿Podemos cambiar algo del paquete?<span class="chev"></span></summary><p>Sí. En «Personalizar» pueden quitar, cambiar o ajustar cada parte y ver el precio al instante. Si buscan algo que no está ahí, cuéntennos y lo vemos juntos.</p></details>
       </div>
@@ -938,7 +938,7 @@ const PROPUESTA = {
 };
 
 /* Paquete original y valor de cada parte (la suma da el precio base) */
-const BASE = { getting: true, ceremonia: true, recep: 5, duo: true, duoExtra: false, ajuste: 0, book: "25", caja: true, marcos: 3 };
+const BASE = { getting: true, ceremonia: true, recep: 5, duo: true, duoSel: null, ajuste: 0, book: "25", caja: true, marcos: 3 };
 const VALOR = { getting: 125, ceremonia: 135, recepHora: 100, duo: 150, caja: 75, marco: 14,
   fotoMenos: 1,    // por foto que se quita
   fotoMas: 3 };   // por foto adicional
@@ -954,7 +954,7 @@ const LIBROS = {
   "no":   { precio: 0,   html: "", nombre: "", corto: "" }
 };
 const FOTOS_POR_HORA_EXTRA = 150, MAX_FOTOS_MAS = 300;   // cada 150 fotos adicionales suman 1 hora
-const MAX_RECEP = 8, MAX_MARCOS = 6, HORAS_DUO = 5;   // desde 5 h siempre van dos fotógrafos
+const MAX_RECEP = 8, MAX_MARCOS = 6, HORAS_DUO = 5;   // con menos de 5 h, el segundo fotógrafo no es predeterminado
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -1004,12 +1004,19 @@ const total0 = p => (p.getting ? VALOR.getting : 0) + (p.ceremonia ? VALOR.cerem
 const num = n => n % 1 ? `${Math.floor(n)}½` : `${n}`;   // 5.5 → 5½
 const plural = (n, uno, varios) => `${num(n)} ${n === 1 ? uno : varios}`;
 
-const duoFijo = p => horas(p) >= HORAS_DUO;
+/* Segundo fotógrafo: 0 fijo · 1 opcional, viene incluido · 2 opcional, no viene incluido · 3 no disponible.
+   Entre horas y fotos manda lo más estricto. */
+const nivelDuo = p => {
+  const f = fotos(p);
+  return Math.max(horas(p) < HORAS_DUO ? 2 : 0, f < 150 ? 3 : f < 200 ? 2 : f < 250 ? 1 : 0);
+};
 
 // Reglas: mantiene el paquete siempre coherente
 function normalizar(){
   pk.ajuste = Math.max(minAjuste(pk), pk.ajuste);
-  pk.duo = duoFijo(pk) || pk.duoExtra;   // con menos, el segundo fotógrafo es opcional
+  const nivel = nivelDuo(pk);
+  if (nivel === 0) pk.duoSel = null;
+  pk.duo = nivel === 0 || (nivel < 3 && (pk.duoSel ?? nivel === 1));
 }
 
 function cambios(){
@@ -1054,7 +1061,7 @@ const setOut = (k, html) => $$(`[data-out="${k}"]`).forEach(el => { el.innerHTML
 const resumen = () => `${plural(horas(pk), "hora", "horas")} · ${pk.duo ? "2 fotógrafos" : "1 fotógrafo"} · ${fotos(pk)} fotos`;
 
 function renderPaquete(){
-  const h = horas(pk), nuevo = cambios().length > 0, libre = !duoFijo(pk);
+  const h = horas(pk), nuevo = cambios().length > 0, nivel = nivelDuo(pk);
   setOut("horas", num(h)); setOut("horasTx", h === 1 ? "hora" : "horas");
   setOut("nfot", pk.duo ? 2 : 1); setOut("nfotTx", pk.duo ? "fotógrafos" : "fotógrafo");
   setOut("fotos", fotos(pk));
@@ -1064,7 +1071,10 @@ function renderPaquete(){
   setOut("fotosNote", he ? `Para lograr tantas fotos sumamos ${plural(he, "hora", "horas")} de cobertura.` : "Foto adicional: $3. Por cada 150 más, sumamos 1 hora de cobertura.");
   setOut("recepNote", "$100 y 30 fotos por hora" + (pk.ceremonia && pk.recep ? `. Junto con la ceremonia incluye ${FOTOS.juntas} fotos más.` : ""));
   setOut("gettingTx", pk.duo ? "Una hora de preparativos, con un fotógrafo para cada uno al mismo tiempo." : "Una hora con los preparativos de ambos.");
-  setOut("duoNote", libre ? (pk.duo ? "El segundo fotógrafo es opcional con esta cobertura · $150" : "Con menos de 5 horas vamos con uno. Pueden sumar al segundo · +$150") : "Desde 5 horas siempre vamos dos.");
+  setOut("duoNote", nivel === 0 ? "Con 5 horas o más y desde 250 fotos siempre vamos dos."
+    : nivel === 3 ? "Con menos de 150 fotos vamos con un solo fotógrafo."
+    : pk.duo ? "El segundo fotógrafo es opcional con esta cobertura · $150"
+    : "Con esta cobertura podemos ir con uno. Pueden sumar al segundo · +$150");
   setOut("book", pk.book === "no" ? LIBROS[BASE.book].html : LIBROS[pk.book].html);
   if (pk.book !== "no") setOut("bookCard", `Su photobook ${LIBROS[pk.book].corto}`);
   setOut("marcos", `<b>${plural(pk.marcos || BASE.marcos, "portarretrato", "portarretratos")}</b>`);
@@ -1078,7 +1088,10 @@ function renderPaquete(){
     const on = pk[b.dataset.toggle];
     b.setAttribute("aria-pressed", on);
     $(".tx", b).textContent = on ? "Incluido" : "Agregar";
-    if (b.dataset.toggle === "duo") b.disabled = !libre;
+    if (b.dataset.toggle === "duo"){
+      b.disabled = nivel === 0;
+      b.hidden = nivel === 3;
+    }
   });
   const lim = { recep: [0, MAX_RECEP, pk.recep], marcos: [0, MAX_MARCOS, pk.marcos], fotos: [fotosPorHoras(pk) + minAjuste(pk), fotosPorHoras(pk) + MAX_FOTOS_MAS, fotos(pk)] };
   $$("[data-step]").forEach(st => {
@@ -1134,7 +1147,7 @@ $$("[data-toggle]").forEach(b => b.addEventListener("click", () => {
   const k = b.dataset.toggle;
   // Siempre queda la ceremonia o la recepción
   if (k === "ceremonia" && pk.ceremonia && !pk.recep) return nudge(b);
-  if (k === "duo") pk.duoExtra = !pk.duo;
+  if (k === "duo") pk.duoSel = !pk.duo;
   else pk[k] = !pk[k];
   render();
 }));
