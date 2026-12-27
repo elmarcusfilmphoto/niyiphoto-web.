@@ -882,8 +882,8 @@ footer a:hover{ color:var(--cream); }
       <div class="faq reveal">
         <details><summary>¿Cómo reservamos nuestra fecha?<span class="chev"></span></summary><p>Con la firma del contrato y un anticipo. Desde ese momento su fecha queda separada para ustedes.</p></details>
         <details><summary>¿Qué formas de pago aceptan?<span class="chev"></span></summary><p>Transferencia bancaria o tarjeta de crédito con enlace Payphone. El pago con tarjeta tiene un recargo del 10% de comisión + IVA.</p></details>
-        <details><summary>¿Por qué dos fotógrafos?<span class="chev"></span></summary><p>Porque en una boda pasan muchas cosas a la vez. Uno sigue el momento principal y el otro, las reacciones y los detalles. Desde 5 horas de cobertura y 300 fotos siempre vamos dos.</p></details>
-        <details><summary>¿Qué pasa si reducimos horas o quitamos un momento?<span class="chev"></span></summary><p>Bajan las horas, las fotos y el precio. Si solo quieren menos fotos, sus horas de cobertura no cambian. Si quieren muchas más, sumamos 1 hora por cada 150, para tener de dónde sacarlas. Con menos de 5 horas o de 300 fotos vamos con un fotógrafo, y el segundo pasa a ser opcional.</p></details>
+        <details><summary>¿Por qué dos fotógrafos?<span class="chev"></span></summary><p>Porque en una boda pasan muchas cosas a la vez. Uno sigue el momento principal y el otro, las reacciones y los detalles. Desde 5 horas de cobertura siempre vamos dos.</p></details>
+        <details><summary>¿Qué pasa si reducimos horas o quitamos un momento?<span class="chev"></span></summary><p>Bajan las horas, las fotos y el precio. Si solo quieren menos fotos, sus horas de cobertura no cambian. Si quieren muchas más, sumamos 1 hora por cada 150, para tener de dónde sacarlas. Con menos de 5 horas vamos con un fotógrafo, y el segundo pasa a ser opcional.</p></details>
         <details><summary>¿Podemos elegir las fotos del photobook?<span class="chev"></span></summary><p>Claro. Ustedes eligen sus favoritas y nosotros diseñamos el álbum con ellas.</p></details>
         <details><summary>¿Podemos cambiar algo del paquete?<span class="chev"></span></summary><p>Sí. En «Personalizar» pueden quitar, cambiar o ajustar cada parte y ver el precio al instante. Si buscan algo que no está ahí, cuéntennos y lo vemos juntos.</p></details>
       </div>
@@ -954,7 +954,7 @@ const LIBROS = {
   "no":   { precio: 0,   html: "", nombre: "", corto: "" }
 };
 const FOTOS_POR_HORA_EXTRA = 150, MAX_FOTOS_MAS = 300;   // cada 150 fotos adicionales suman 1 hora
-const MAX_RECEP = 8, MAX_MARCOS = 6, HORAS_DUO = 5, FOTOS_DUO = 300;   // desde 5 h y 300 fotos siempre van dos fotógrafos
+const MAX_RECEP = 8, MAX_MARCOS = 6, HORAS_DUO = 5;   // desde 5 h siempre van dos fotógrafos
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -1004,7 +1004,7 @@ const total0 = p => (p.getting ? VALOR.getting : 0) + (p.ceremonia ? VALOR.cerem
 const num = n => n % 1 ? `${Math.floor(n)}½` : `${n}`;   // 5.5 → 5½
 const plural = (n, uno, varios) => `${num(n)} ${n === 1 ? uno : varios}`;
 
-const duoFijo = p => horas(p) >= HORAS_DUO && fotos(p) >= FOTOS_DUO;
+const duoFijo = p => horas(p) >= HORAS_DUO;
 
 // Reglas: mantiene el paquete siempre coherente
 function normalizar(){
@@ -1064,7 +1064,7 @@ function renderPaquete(){
   setOut("fotosNote", he ? `Para lograr tantas fotos sumamos ${plural(he, "hora", "horas")} de cobertura.` : "Foto adicional: $3. Por cada 150 más, sumamos 1 hora de cobertura.");
   setOut("recepNote", "$100 y 30 fotos por hora" + (pk.ceremonia && pk.recep ? `. Junto con la ceremonia incluye ${FOTOS.juntas} fotos más.` : ""));
   setOut("gettingTx", pk.duo ? "Una hora de preparativos, con un fotógrafo para cada uno al mismo tiempo." : "Una hora con los preparativos de ambos.");
-  setOut("duoNote", libre ? (pk.duo ? "El segundo fotógrafo es opcional con esta cobertura · $150" : "Con menos de 5 horas o de 300 fotos vamos con uno. Pueden sumar al segundo · +$150") : "Desde 5 horas y 300 fotos siempre vamos dos.");
+  setOut("duoNote", libre ? (pk.duo ? "El segundo fotógrafo es opcional con esta cobertura · $150" : "Con menos de 5 horas vamos con uno. Pueden sumar al segundo · +$150") : "Desde 5 horas siempre vamos dos.");
   setOut("book", pk.book === "no" ? LIBROS[BASE.book].html : LIBROS[pk.book].html);
   if (pk.book !== "no") setOut("bookCard", `Su photobook ${LIBROS[pk.book].corto}`);
   setOut("marcos", `<b>${plural(pk.marcos || BASE.marcos, "portarretrato", "portarretratos")}</b>`);
