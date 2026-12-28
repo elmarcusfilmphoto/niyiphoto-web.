@@ -433,9 +433,8 @@ dialog#lb button{ position:fixed; top:18px; right:22px; color:var(--cream); font
 .summary{ background:var(--paper); color:var(--ink); border-radius:6px; padding:clamp(26px, 4vw, 40px); box-shadow:0 40px 80px -30px rgba(0,0,0,.6); }
 .summary .label{ color:var(--gold-ink); }
 .sum-list{ list-style:none; margin:18px 0 0; }
-.sum-list li{ display:flex; justify-content:space-between; gap:16px; padding:12px 0; border-bottom:1px dashed var(--line); font-size:.95rem; }
-.sum-list li span:last-child{ font-family:var(--serif); font-size:1.15rem; color:var(--navy); white-space:nowrap; }
-.sum-list li.base span:first-child{ font-weight:500; }
+.sum-list li{ display:flex; gap:12px; padding:12px 0; border-bottom:1px dashed var(--line); font-size:.95rem; }
+.sum-list li::before{ content:""; flex:none; width:11px; height:6px; margin-top:.5em; border-left:1.5px solid var(--gold-ink); border-bottom:1.5px solid var(--gold-ink); transform:rotate(-45deg); }
 .sum-total{ display:flex; justify-content:space-between; align-items:baseline; margin-top:20px; }
 .sum-total > span{ font-size:11px; letter-spacing:.22em; text-transform:uppercase; color:var(--muted); }
 .sum-total strong{ font-family:var(--serif); font-weight:400; font-size:3rem; line-height:1; color:var(--navy); }
@@ -900,7 +899,7 @@ footer a:hover{ color:var(--cream); }
         <p class="lede reveal" style="--d:.2s">Este es el resumen de lo que eligieron. Escríbannos por WhatsApp con un toque y les ayudamos a separar su fecha.</p>
       </div>
       <div class="summary reveal" style="--d:.15s">
-        <span class="label">Resumen</span>
+        <span class="label">Lo que incluye</span>
         <p class="sum-meta" id="sumMeta"></p>
         <ul class="sum-list" id="sumList"></ul>
         <div class="sum-total"><span>Total</span><strong>$<span id="sumTotal">1,202</span></strong></div>
@@ -988,8 +987,6 @@ $$(".reveal").forEach(el => io.observe(el));
 // ===== Selección y total =====
 const pk = { ...BASE };
 const state = { addons: new Set(), qty: {} };
-const price = n => (n < 0 ? "−$" : "$") + money(Math.abs(n));
-const signo = n => (n < 0 ? "−$" : "+$") + money(Math.abs(n));
 
 const horasExtra = a => a > 0 ? Math.floor(a / FOTOS_POR_HORA_EXTRA) : 0;
 const fotosSueltas = a => a - horasExtra(a) * FOTOS.recepHora;   // cada hora adicional ya trae sus 30 fotos
@@ -1019,28 +1016,27 @@ function normalizar(){
   pk.duo = nivel === 0 || (nivel < 3 && (pk.duoSel ?? nivel === 1));
 }
 
-function cambios(){
-  const out = [], add = (name, p) => out.push({ name, price: p });
-  if (!pk.getting) add("Sin getting ready", -VALOR.getting);
-  if (!pk.ceremonia) add("Sin ceremonia", -VALOR.ceremonia);
-  if (pk.recep !== BASE.recep) add(pk.recep ? `Recepción de ${plural(pk.recep, "hora", "horas")}` : "Sin recepción", (pk.recep - BASE.recep) * VALOR.recepHora);
-  if (!pk.duo) add("Un solo fotógrafo", -VALOR.duo);
-  if (pk.ajuste < 0) add(`${-pk.ajuste} fotos menos`, valorAjuste(pk.ajuste));
-  const he = horasExtra(pk.ajuste);
-  if (he) add(`${plural(he, "hora adicional", "horas adicionales")} (con ${he * FOTOS.recepHora} fotos)`, he * VALOR.recepHora);
-  if (pk.ajuste > 0) add(`${fotosSueltas(pk.ajuste)} fotos adicionales`, fotosSueltas(pk.ajuste) * VALOR.fotoMas);
-  if (pk.book !== BASE.book) add(pk.book === "no" ? "Sin photobook" : `Photobook ${LIBROS[pk.book].nombre}`, LIBROS[pk.book].precio - LIBROS[BASE.book].precio);
-  if (!pk.caja) add("Sin caja grabada", -VALOR.caja);
-  if (pk.marcos !== BASE.marcos) add(pk.marcos ? plural(pk.marcos, "portarretrato", "portarretratos") + " 6R" : "Sin portarretratos", (pk.marcos - BASE.marcos) * VALOR.marco);
+const esOriginal = () => ["getting", "ceremonia", "recep", "duo", "ajuste", "book", "caja", "marcos"].every(k => pk[k] === BASE[k]);
+
+// Resumen: solo lo que eligieron, tal como queda
+function incluido(){
+  const he = horasExtra(pk.ajuste), out = [];
+  if (pk.getting) out.push(`Getting ready · ${plural(HORAS.getting, "hora", "horas")}`);
+  if (pk.ceremonia) out.push(`Ceremonia · ${plural(HORAS.ceremonia, "hora", "horas")}`);
+  if (pk.recep) out.push(`Recepción · ${plural(pk.recep, "hora", "horas")}`);
+  if (he) out.push(`${plural(he, "hora adicional", "horas adicionales")} de cobertura`);
+  out.push(pk.duo ? "2 fotógrafos" : "1 fotógrafo", `${fotos(pk)} fotografías digitales editadas`);
+  if (pk.book !== "no") out.push(`Photobook ${LIBROS[pk.book].nombre}`);
+  if (pk.caja) out.push("Caja de madera con sus nombres grabados");
+  if (pk.marcos) out.push(plural(pk.marcos, "portarretrato", "portarretratos") + " 6R");
   return out;
 }
-
-function lines(){
-  const out = [{ name: "Paquete boda completa", price: total0(BASE), base: true }, ...cambios()];
-  $$(".addon").forEach(a => { if (state.addons.has(a.dataset.id)) out.push({ name: a.dataset.name, price: +a.dataset.price, extra: true }); });
+function extras(){
+  const out = [];
+  $$(".addon").forEach(a => { if (state.addons.has(a.dataset.id)) out.push({ name: a.dataset.name, price: +a.dataset.price }); });
   $$("[data-qty]").forEach(r => {
     const q = state.qty[r.dataset.qty] || 0;
-    if (q) out.push({ name: (q > 1 ? q + " × " : "") + r.dataset.name, price: q * +r.dataset.price, extra: true });
+    if (q) out.push({ name: (q > 1 ? q + " × " : "") + r.dataset.name, price: q * +r.dataset.price });
   });
   return out;
 }
@@ -1058,10 +1054,9 @@ function tween(el, to){
 }
 
 const setOut = (k, html) => $$(`[data-out="${k}"]`).forEach(el => { el.innerHTML = html; });
-const resumen = () => `${plural(horas(pk), "hora", "horas")} · ${pk.duo ? "2 fotógrafos" : "1 fotógrafo"} · ${fotos(pk)} fotos`;
 
 function renderPaquete(){
-  const h = horas(pk), nuevo = cambios().length > 0, nivel = nivelDuo(pk);
+  const h = horas(pk), nuevo = !esOriginal(), nivel = nivelDuo(pk);
   setOut("horas", num(h)); setOut("horasTx", h === 1 ? "hora" : "horas");
   setOut("nfot", pk.duo ? 2 : 1); setOut("nfotTx", pk.duo ? "fotógrafos" : "fotógrafo");
   setOut("fotos", fotos(pk));
@@ -1114,20 +1109,18 @@ function renderPaquete(){
 function render(){
   normalizar();
   renderPaquete();
-  const ls = lines();
-  const total = ls.reduce((s, l) => s + l.price, 0);
-  $("#sumMeta").textContent = resumen();
-  $("#sumList").innerHTML = ls.map(l =>
-    `<li class="${l.base ? "base" : ""}"><span>${l.name}</span><span>${l.base ? price(l.price) : signo(l.price)}</span></li>`).join("");
+  const ex = extras(), lista = [...incluido(), ...ex.map(x => x.name)];
+  const total = total0(pk) + ex.reduce((t, x) => t + x.price, 0);
+  $("#sumMeta").textContent = `${plural(horas(pk), "hora", "horas")} de cobertura`;
+  $("#sumList").innerHTML = lista.map(x => `<li>${x}</li>`).join("");
   tween($("#sumTotal"), total);
   tween($("#barTotal"), total);
-  const n = ls.filter(l => l.extra).length;
-  $("#barExtra").textContent = n ? `· ${n} extra${n > 1 ? "s" : ""}` : "";
+  $("#barExtra").textContent = ex.length ? `· ${ex.length} extra${ex.length > 1 ? "s" : ""}` : "";
 
   const who = PROPUESTA.pareja ? `Somos ${PROPUESTA.pareja}. ` : "";
   const msg = `Hola NIYI. ${who}Vimos la propuesta para nuestra boda en ${PROPUESTA.lugar} (${PROPUESTA.fecha}).\n\n`
-    + `Cobertura: ${resumen()}\n\n`
-    + ls.map(l => `• ${l.name}: ${l.base ? price(l.price) : signo(l.price)}`).join("\n")
+    + `Elegimos (${plural(horas(pk), "hora", "horas")} de cobertura):\n`
+    + lista.map(x => `• ${x}`).join("\n")
     + `\n\nTotal: $${money(total)}\n\n¿Nos ayudan a reservar la fecha?`;
   $("#waBtn").href = `https://wa.me/${PROPUESTA.whatsapp}?text=${encodeURIComponent(msg)}`;
 }
