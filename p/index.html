@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Su propuesta de boda · NIYI Photo Studio</title>
+<meta name="description" content="La preparamos con mucho cariño para contar su historia." />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="referrer" content="no-referrer" />
+<meta name="theme-color" content="#081a29" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="NIYI Photo Studio" />
+<meta property="og:locale" content="es_EC" />
+<meta property="og:title" content="Su propuesta de boda · NIYI Photo Studio" />
+<meta property="og:description" content="La preparamos con mucho cariño para contar su historia." />
+<meta property="og:url" content="https://niyiphoto.com/p/" />
+<meta property="og:image" content="https://niyiphoto.com/assets/img/propuestas/vista-previa-boda.jpg" />
+<meta property="og:image:type" content="image/jpeg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<style>
+html{ background:#081a29; }
+#falla{ position:fixed; inset:0; display:grid; place-content:center; justify-items:center; background:#081a29; color:#f6ebcd; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; text-align:center; padding:32px; line-height:1.6; }
+#falla[hidden]{ display:none; }
+#falla img{ width:200px; margin-bottom:34px; }
+#falla h1{ font:italic 400 2.2rem/1.1 "Cormorant Garamond",Georgia,serif; margin:0 0 14px; }
+#falla p{ max-width:26rem; color:rgba(246,235,205,.75); margin:0 0 28px; font-weight:300; }
+#falla a{ background:#f6ebcd; color:#081a29; text-decoration:none; padding:15px 28px; border-radius:999px; font-size:.95rem; }
+</style>
+</head>
+<body>
+<div id="falla" hidden>
+<img data-src="/assets/img/logo-light.png" alt="NIYI Photo Studio" />
+<h1></h1>
+<p></p>
+<a>Escribir por WhatsApp</a>
+</div>
+<noscript><p style="color:#f6ebcd;padding:32px">Para ver la propuesta, activen JavaScript en su navegador.</p></noscript>
+<script>
+(async () => {
+  const AVISOS = {
+    incompleto: ["El enlace está incompleto", "Ábranlo de nuevo desde el mensaje original o escríbannos y se lo volvemos a enviar.", "Hola NIYI. No puedo abrir mi propuesta."],
+    cerrada: ["Este enlace ya no está activo", "Escríbannos y con gusto les enviamos su propuesta actualizada.", "Hola NIYI. Quisiera recibir mi propuesta actualizada."],
+    red: ["No pudimos abrir su propuesta", "Revisen su conexión a internet y vuelvan a cargar la página.", "Hola NIYI. No puedo abrir mi propuesta."]
+  };
+  const falla = k => { const f = document.getElementById("falla"), [t, p, m] = AVISOS[k], i = f.querySelector("img");
+    f.querySelector("h1").textContent = t; f.querySelector("p").textContent = p; f.querySelector("a").href = "https://wa.me/593999689898?text=" + encodeURIComponent(m); i.src = i.dataset.src; f.hidden = false; };
+  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  addEventListener("hashchange", () => location.reload(), { once: true });
+  const id = (location.pathname.match(/\/p\/([a-z0-9]{10,20})\//) || location.search.match(/^\?([a-z0-9]{10,20})(?![a-z0-9])/) || [])[1];
+  const k = location.hash.slice(1).split(".")[0].replace(/-/g, "+").replace(/_/g, "/");
+  if (!id || k.length !== 22) return falla("incompleto");
+  let cifrado;
+  try {
+    const pedir = () => fetch("https://firestore.googleapis.com/v1/projects/niyi-propuestas/databases/(default)/documents/publicas/" + id, { cache: "no-store" });
+    let r = await pedir().catch(() => null);
+    if (!r || r.status >= 500 || r.status === 429) { await new Promise(ok => setTimeout(ok, 1200)); r = await pedir(); }
+    if (r.status === 404) return falla("cerrada");
+    if (!r.ok) return falla("red");
+    cifrado = (await r.json()).fields.c.stringValue;
+  } catch (e) { return falla("red"); }
+  if (!cifrado) return falla("cerrada");
+  // Hasta que la página termine de abrir, document.write se mezclaría con ella
+  if (document.readyState !== "complete") await new Promise(ok => addEventListener("load", ok, { once: true }));
+  await new Promise(ok => setTimeout(ok));
+  try {
+    const datos = b64(cifrado), llave = await crypto.subtle.importKey("raw", b64(k), "AES-GCM", false, ["decrypt"]);
+    const html = new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: datos.slice(0, 12) }, llave, datos.slice(12)));
+    document.open(); document.write(html); document.close();
+  } catch (e) { falla("incompleto"); }
+})();
+</script>
+</body>
+</html>
